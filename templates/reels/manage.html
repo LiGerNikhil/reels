@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Reel Manager{% endblock %}
+{% block bodyclass %}is-dash{% endblock %}
+
+{% block nav %}
+  <a class="pill" href="{% url 'reels:feed' %}">View homepage</a>
+  <a class="pill" href="{% url 'reels:dashboard' %}">Visit &amp; download locations</a>
+  <a class="pill" href="{% url 'admin:index' %}">Django admin</a>
+{% endblock %}
+
+{% block content %}
+<section class="manage">
+  <h1>Reel manager</h1>
+
+  {% if messages %}
+  <div class="message-list">
+    {% for message in messages %}<p class="message {{ message.tags }}">{{ message }}</p>{% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="stats">
+    <div class="stat glass"><b>{{ stats.all }}</b><span>Total reels</span></div>
+    <div class="stat glass"><b>{{ stats.live }}</b><span>Live reels</span></div>
+    <div class="stat glass"><b>{{ stats.views }}</b><span>Total visits</span></div>
+    <div class="stat glass"><b>{{ stats.downloads }}</b><span>Total downloads</span></div>
+  </div>
+
+  <form class="upload-form glass" method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="upload">
+    <label>Reel title
+      <input name="title" required maxlength="120" placeholder="Summer offer">
+    </label>
+    <label>Caption
+      <textarea name="caption" rows="3" placeholder="Write a short reel caption"></textarea>
+    </label>
+    <label>Video file
+      <input name="video" type="file" accept="video/mp4,video/webm,video/quicktime" required>
+    </label>
+    <label class="check-label">
+      <input name="is_active" type="checkbox" checked>
+      Show on homepage immediately
+    </label>
+    <button class="btn primary" type="submit">Upload reel</button>
+  </form>
+
+  <div class="table glass reel-manager-table">
+    <div class="row reel-manager-head">
+      <span>Reel</span><span>Status</span><span>Activity</span><span>Uploaded</span><span>Actions</span>
+    </div>
+    {% for reel in reels %}
+    <div class="row reel-manager-row">
+      <span data-label="Reel"><strong>{{ reel.title }}</strong>{% if reel.caption %}<small>{{ reel.caption|truncatechars:80 }}</small>{% endif %}</span>
+      <span data-label="Status"><em class="badge {% if reel.is_active %}granted{% else %}unavailable{% endif %}">{% if reel.is_active %}Live{% else %}Hidden{% endif %}</em></span>
+      <span data-label="Activity">{{ reel.views_count }} visits / {{ reel.downloads_count }} downloads</span>
+      <span data-label="Uploaded">{{ reel.created_at|date:"d M Y, h:i A" }}</span>
+      <span data-label="Actions" class="manager-actions">
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="reel_id" value="{{ reel.pk }}">
+          <button class="chip" type="submit" name="action" value="toggle">{% if reel.is_active %}Hide{% else %}Publish{% endif %}</button>
+          <button class="chip danger" type="submit" name="action" value="delete" onclick="return confirm('Delete this reel permanently?')">Delete</button>
+        </form>
+      </span>
+    </div>
+    {% empty %}
+    <div class="row empty-row">No reels uploaded yet.</div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

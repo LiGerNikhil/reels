@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Dashboard{% endblock %}
+{% block bodyclass %}is-dash{% endblock %}
+
+{% block nav %}
+  <a class="pill" href="{% url 'reels:feed' %}">View reels</a>
+  <a class="pill" href="{% url 'admin:index' %}">Admin</a>
+{% endblock %}
+
+{% block content %}
+<section class="dash">
+  <h1>Viewer locations</h1>
+
+  <div class="stats">
+    <div class="stat glass"><b>{{ stats.visits }}</b><span>Reel visits</span></div>
+    <div class="stat glass"><b>{{ stats.located_visits }}</b><span>Visits with location</span></div>
+    <div class="stat glass"><b>{{ stats.downloads }}</b><span>Downloads</span></div>
+    <div class="stat glass"><b>{{ stats.located_downloads }}</b><span>Downloads with location</span></div>
+  </div>
+
+  <div class="filters glass" aria-label="Activity type">
+    <a class="btn {% if event_type == 'visit' %}primary{% else %}ghost{% endif %}" href="?event=visit">Visited reels</a>
+    <a class="btn {% if event_type == 'download' %}primary{% else %}ghost{% endif %}" href="?event=download">Downloaded reels</a>
+  </div>
+
+  <form class="filters glass" method="get">
+    <input type="hidden" name="event" value="{{ event_type }}">
+    <label>Reel
+      <select name="reel">
+        <option value="">All reels</option>
+        {% for r in reel_options %}<option value="{{ r.pk }}" {% if sel_reel == r.pk|stringformat:"s" %}selected{% endif %}>{{ r.title }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Status
+      <select name="status">
+        <option value="">All</option>
+        {% for val, label in status_options %}<option value="{{ val }}" {% if sel_status == val %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </label>
+    <button class="btn primary" type="submit">Filter</button>
+    <a class="btn ghost" href="{% url 'reels:export_csv' %}?{{ qs }}">Export CSV</a>
+  </form>
+
+  <div class="table glass">
+    <div class="row head">
+      <span>Time</span><span>Reel</span><span>Status</span><span>Location</span><span>Google Maps</span><span>Device / IP</span>
+    </div>
+    {% for ev in page %}
+    <div class="row">
+      <span data-label="Time">{{ ev.created_at|date:"d M, h:i A" }}</span>
+      <span data-label="Reel">{{ ev.reel.title }}</span>
+      <span data-label="Status"><em class="badge {{ ev.status }}">{{ ev.get_status_display }}</em></span>
+      <span data-label="Location">
+        {% if ev.has_location %}{{ ev.coords }}{% if ev.accuracy_m %}<small> &plusmn;{{ ev.accuracy_m|floatformat:0 }} m</small>{% endif %}{% else %}&ndash;{% endif %}
+      </span>
+      <span data-label="Google Maps" class="maps">
+        {% if ev.has_location %}
+          <a class="chip" href="{{ ev.maps_url }}" target="_blank" rel="noopener">Open in Maps</a>
+          <a class="chip" href="{{ ev.directions_url }}" target="_blank" rel="noopener">Directions</a>
+          <button class="chip preview" type="button" data-embed="{{ ev.embed_url }}">Preview</button>
+        {% else %}&ndash;{% endif %}
+      </span>
+      <span data-label="Device / IP" class="dev"><small>{{ ev.ip_address|default:"-" }}<br>{{ ev.user_agent|truncatechars:60 }}</small></span>
+    </div>
+    {% empty %}
+    <div class="row empty-row">No {% if event_type == 'download' %}downloads{% else %}visits{% endif %} recorded yet.</div>
+    {% endfor %}
+  </div>
+
+  {% if page.paginator.num_pages > 1 %}
+  <nav class="pager">
+    {% if page.has_previous %}<a class="btn ghost" href="?{{ qs }}&page={{ page.previous_page_number }}">Prev</a>{% endif %}
+    <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a class="btn ghost" href="?{{ qs }}&page={{ page.next_page_number }}">Next</a>{% endif %}
+  </nav>
+  {% endif %}
+</section>
+
+<div class="gate" id="map-modal" hidden>
+  <div class="gate-card glass map-card">
+    <button class="close" id="map-close" type="button" aria-label="Close map">&times;</button>
+    <iframe id="map-frame" title="Viewer location on Google Maps" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var modal = document.getElementById('map-modal');
+  var frame = document.getElementById('map-frame');
+  function close() { modal.hidden = true; frame.removeAttribute('src'); }
+  document.querySelectorAll('.preview').forEach(function (b) {
+    b.addEventListener('click', function () { frame.src = b.dataset.embed; modal.hidden = false; });
+  });
+  document.getElementById('map-close').addEventListener('click', close);
+  modal.addEventListener('click', function (e) { if (e.target === modal) close(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+})();
+</script>
+{% endblock %}

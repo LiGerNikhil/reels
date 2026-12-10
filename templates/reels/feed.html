@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Reels{% endblock %}
+{% block bodyclass %}is-feed{% endblock %}
+
+{% block nav %}
+  <a class="pill" href="{% url 'reels:manage_reels_login' %}">Admin dashboard login</a>
+  <a class="pill" href="{{ BRAND_SITE }}" target="_blank" rel="noopener">Visit website</a>
+{% endblock %}
+
+{% block content %}
+<section class="feed" id="feed">
+  {% for reel in reels %}
+  <article class="reel glass" data-reel-id="{{ reel.pk }}" data-title="{{ reel.title }}" data-download-url="{% url 'reels:download' reel.pk %}">
+    <div class="reel-head">
+      <span class="avatar"><img src="{{ LOGO_DATA_URI }}" alt=""></span>
+      <div class="who">
+        <strong>nwxglobalservices</strong>
+        <small>{{ reel.created_at|date:"d M Y" }}</small>
+      </div>
+    </div>
+
+    <div class="stage">
+      <video playsinline muted loop preload="metadata" src="{{ reel.video.url }}#t=0.1" aria-label="{{ reel.title }}"></video>
+      <div class="tap-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+      </div>
+      <button class="mute" type="button" aria-label="Toggle sound">
+        <svg class="i-off" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.6 3 2.4-2.4-1.4-1.4-2.4 2.4-2.4-2.4-1.4 1.4 2.4 2.4-2.4 2.4 1.4 1.4 2.4-2.4 2.4 2.4 1.4-1.4z"/></svg>
+        <svg class="i-on" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>
+      </button>
+      <div class="progress"><i></i></div>
+    </div>
+
+    <div class="reel-body">
+      <div class="actions">
+        <button class="act download" type="button" aria-label="Download this reel">
+          <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0 5-5m-5 5-5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Download
+        </button>
+        <button class="act share" type="button" aria-label="Share this reel">
+          <svg viewBox="0 0 24 24"><path d="M21 3 3 10.5l6.5 2.5L12 20z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m9.5 13 11.5-10" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+          Share
+        </button>
+        <span class="views">{{ reel.views_count }} view{{ reel.views_count|pluralize }}</span>
+      </div>
+      <h2>{{ reel.title }}</h2>
+      {% if reel.caption %}<p class="caption">{{ reel.caption|linebreaksbr }}</p>{% endif %}
+    </div>
+  </article>
+  {% empty %}
+  <div class="empty glass">
+    <img src="{{ LOGO_DATA_URI }}" alt="">
+    <h2>No reels yet</h2>
+    <p>New reels are on their way. Check back soon.</p>
+  </div>
+  {% endfor %}
+</section>
+
+<div class="toast glass" id="toast" role="status" aria-live="polite"></div>
+
+<div class="gate" id="visit-gate" role="dialog" aria-modal="true" aria-labelledby="visit-gate-title" hidden>
+  <div class="gate-card glass">
+    <div class="pin-ring"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg></div>
+    <h2 id="visit-gate-title">Share your precise location?</h2>
+    <p>Allow this site to use your device location with high accuracy before you visit a reel. Chrome will ask only after you choose Allow. This is optional.</p>
+    <button class="btn primary" id="visit-allow" type="button">Allow precise location</button>
+    <button class="btn ghost" id="visit-without" type="button">Continue without location</button>
+  </div>
+</div>
+
+<div class="gate" id="download-gate" role="dialog" aria-modal="true" aria-labelledby="download-gate-title" hidden>
+  <div class="gate-card glass">
+    <div class="pin-ring"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg></div>
+    <h2 id="download-gate-title">Share location to download?</h2>
+    <p id="download-gate-copy">You choose for this download only. Chrome will show its location prompt only after you allow.</p>
+    <button class="btn primary" id="download-allow" type="button">Allow precise location &amp; download</button>
+    <button class="btn ghost" id="download-cancel" type="button">Cancel</button>
+  </div>
+</div>
+{% endblock %}
+
+{% block footer_extra %}{% endblock %}
+
+{% block scripts %}
+<script>window.NWX = { trackUrl: "{% url 'reels:track' %}", trackDownloadUrl: "{% url 'reels:track_download' %}" };</script>
+<script src="{% static 'js/feed.js' %}" defer></script>
+{% endblock %}
